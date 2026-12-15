@@ -1,0 +1,24 @@
+[Unit]
+Description=Grafana - 可视化展示与告警中枢
+Documentation=https://grafana.com/docs/
+After=network-online.target prometheus.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=grafana
+Group=grafana
+WorkingDirectory=@INSTALL_DIR@/grafana
+ExecStart=@INSTALL_DIR@/grafana/bin/grafana-server \
+  --homepath=@INSTALL_DIR@/grafana \
+  --config=@CONF_DIR@/grafana.ini \
+  cfg:default.paths.data=@DATA_DIR@/grafana \
+  cfg:default.paths.logs=@LOG_DIR@ \
+  cfg:default.paths.plugins=@DATA_DIR@/grafana/plugins \
+  cfg:default.paths.provisioning=@CONF_DIR@/provisioning
+Restart=always
+RestartSec=5s
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

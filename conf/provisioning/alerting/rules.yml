@@ -1,0 +1,292 @@
+# 告警规则（provisioning 自动加载）
+# 防抖口径：每 2 分钟评估一次，统计最近 2 分钟（30 秒步长，约 4 个采样点）中
+#           超出阈值的点数，达到 3 个及以上才触发。
+# 比较必须用 `> bool`，否则不满足条件的样本会被过滤掉，规则永远无数据。
+
+apiVersion: 1
+
+groups:
+  # 主机类告警
+  - orgId: 1
+    name: host_alerts
+    folder: 告警规则
+    interval: 2m
+    rules:
+      - uid: high_cpu_usage
+        title: HighCpuUsage
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 120, to: 0}
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: 'sum_over_time(((100 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > bool 90)[2m:30s])'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gte, params: [3]}
+                  operator: {type: and}
+                  query: {params: [C]}
+                  reducer: {type: last, params: []}
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU 占用率：最近 4 次采样中至少 3 次超过 90%"
+
+      - uid: high_memory_usage
+        title: HighMemoryUsage
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 120, to: 0}
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: 'sum_over_time((((1 - node_memory_MemAvailable_bytes/node_memory_MemTotal_bytes) * 100) > bool 90)[2m:30s])'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gte, params: [3]}
+                  operator: {type: and}
+                  query: {params: [C]}
+                  reducer: {type: last, params: []}
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "内存占用率：最近 4 次采样中至少 3 次超过 90%"
+
+      - uid: root_disk_almost_full
+        title: RootDiskAlmostFull
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 120, to: 0}
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: 'sum_over_time((((1 - node_filesystem_avail_bytes{mountpoint="/"}/node_filesystem_size_bytes{mountpoint="/"}) * 100) > bool 85)[2m:30s])'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gte, params: [3]}
+                  operator: {type: and}
+                  query: {params: [C]}
+                  reducer: {type: last, params: []}
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "根分区使用率：最近 4 次采样中至少 3 次超过 85%"
+
+      - uid: high_system_load
+        title: HighSystemLoad
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 120, to: 0}
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: 'node_load5 > bool 2'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gte, params: [1]}
+                  operator: {type: and}
+                  query: {params: [C]}
+                  reducer: {type: last, params: []}
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "5 分钟平均负载大于 2（该指标本身已是 5 分钟平均值，自带平滑，单次超限即告警）"
+
+      - uid: instance_down
+        title: InstanceDown
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 120, to: 0}
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: 'sum_over_time((up{job="linux_host"} < bool 1)[2m:30s])'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gte, params: [3]}
+                  operator: {type: and}
+                  query: {params: [C]}
+                  reducer: {type: last, params: []}
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: critical
+        annotations:
+          summary: "主机失联：最近 4 次采样中至少 3 次采集失败"
+
+  # 网络类告警
+  - orgId: 1
+    name: network_alerts
+    folder: 告警规则
+    interval: 2m
+    rules:
+      - uid: ping_lost
+        title: PingLost
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 120, to: 0}
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: 'sum_over_time((probe_success{job="icmp_probe"} < bool 1)[2m:30s])'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gte, params: [3]}
+                  operator: {type: and}
+                  query: {params: [C]}
+                  reducer: {type: last, params: []}
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Ping 不通：最近 4 次探测中至少 3 次失败"
+
+      - uid: service_port_down
+        title: ServicePortDown
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 120, to: 0}
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: 'sum_over_time((probe_success{job="tcp_probe"} < bool 1)[2m:30s])'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gte, params: [3]}
+                  operator: {type: and}
+                  query: {params: [C]}
+                  reducer: {type: last, params: []}
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: critical
+        annotations:
+          summary: "服务端口不可达：最近 4 次探测中至少 3 次失败"

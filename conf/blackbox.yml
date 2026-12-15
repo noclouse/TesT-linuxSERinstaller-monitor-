@@ -1,0 +1,14 @@
+# blackbox_exporter 探测模块配置（ICMP 需 CAP_NET_RAW，install.sh 已用 setcap 授予）
+
+modules:
+  icmp:
+    prober: icmp
+    timeout: 5s
+    icmp:
+      preferred_ip_protocol: ip4
+      payload_size: 32
+      dont_fragment: true
+
+  tcp_connect:
+    prober: tcp
+    timeout: 5s

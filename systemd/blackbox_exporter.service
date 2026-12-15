@@ -1,0 +1,23 @@
+[Unit]
+Description=blackbox_exporter - 网络连通性探测
+Documentation=https://github.com/prometheus/blackbox_exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=prometheus
+Group=prometheus
+ExecStart=@INSTALL_DIR@/bin/blackbox_exporter \
+  --config.file=@CONF_DIR@/blackbox.yml \
+  --web.listen-address=:@BLACKBOX_PORT@
+
+# ICMP 探测需要 CAP_NET_RAW；setcap 不可用时由此处兜底
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+
+Restart=always
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

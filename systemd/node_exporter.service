@@ -1,0 +1,18 @@
+[Unit]
+Description=node_exporter - 主机指标采集
+Documentation=https://github.com/prometheus/node_exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=prometheus
+Group=prometheus
+ExecStart=@INSTALL_DIR@/bin/node_exporter \
+  --web.listen-address=:@NODE_PORT@
+Restart=always
+RestartSec=5s
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

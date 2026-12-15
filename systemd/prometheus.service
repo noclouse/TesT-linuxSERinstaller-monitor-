@@ -1,0 +1,21 @@
+[Unit]
+Description=Prometheus - 网络监控与告警平台核心
+Documentation=https://prometheus.io/docs/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=prometheus
+Group=prometheus
+ExecStart=@INSTALL_DIR@/bin/prometheus \
+  --config.file=@CONF_DIR@/prometheus.yml \
+  --storage.tsdb.path=@DATA_DIR@/prometheus \
+  --storage.tsdb.retention.time=@RETENTION@ \
+  --web.listen-address=:@PROM_PORT@
+Restart=always
+RestartSec=5s
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

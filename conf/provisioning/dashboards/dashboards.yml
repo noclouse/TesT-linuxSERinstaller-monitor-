@@ -1,0 +1,15 @@
+# 仪表盘自动加载（provisioning）：启动时导入 @CONF_DIR@/dashboards 下所有 JSON
+
+apiVersion: 1
+
+providers:
+  - name: monitor-dashboards
+    orgId: 1
+    folder: 监控仪表盘
+    type: file
+    disableDeletion: false
+    allowUiUpdates: true
+    updateIntervalSeconds: 30
+    options:
+      path: "@CONF_DIR@/dashboards"
+      foldersFromFilesStructure: false
